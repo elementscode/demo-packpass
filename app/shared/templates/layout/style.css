@@ -21,9 +21,14 @@
 }
 
 .brand-mark {
+  flex: none;
   width: 1.75rem;
   height: 1.75rem;
   color: var(--accent);
+}
+
+.site-nav {
+  flex-wrap: nowrap;
 }
 
 .site-nav a {
@@ -33,6 +38,11 @@
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   text-decoration: none;
+}
+
+.site-nav a,
+.site-nav button {
+  white-space: nowrap;
 }
 
 .site-nav a:hover {
@@ -62,37 +72,22 @@
     padding: var(--space-3) var(--space-4);
   }
 
+  .brand {
+    font-size: var(--text-base);
+  }
+
   .site-nav a {
     padding: var(--space-1-5) var(--space-2);
   }
 
-  .site-main {
-    padding-block: var(--space-6) var(--space-12);
-  }
-}
-
-.site-nav {
-  flex-wrap: nowrap;
-}
-
-@media (max-width: 40rem) {
   .site-nav a,
   .site-nav button {
     font-size: var(--text-xs);
   }
 
-  .brand {
-    font-size: var(--text-base);
+  .site-main {
+    padding-block: var(--space-6) var(--space-12);
   }
-}
-
-.brand-mark {
-  flex: none;
-}
-
-.site-nav a,
-.site-nav button {
-  white-space: nowrap;
 }
 
 @media (max-width: 26rem) {

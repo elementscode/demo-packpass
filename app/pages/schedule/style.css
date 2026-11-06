@@ -9,6 +9,7 @@
 
 .schedule-head h1 {
   margin: 0;
+  font-size: clamp(var(--text-3xl), 6vw, var(--text-5xl));
 }
 
 .schedule-head p {
@@ -57,6 +58,7 @@
 .schedule-toolbar h2 {
   margin: 0;
   font-size: var(--text-lg);
+  white-space: nowrap;
 }
 
 .class-list {
@@ -231,7 +233,6 @@
   .schedule-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-
 }
 
 @media (max-width: 40rem) {
@@ -261,13 +262,7 @@
   .class-action .note {
     text-align: left;
   }
-}
 
-.schedule-toolbar h2 {
-  white-space: nowrap;
-}
-
-@media (max-width: 40rem) {
   .spots-bar {
     display: none;
   }
@@ -275,8 +270,4 @@
   .class-start {
     font-size: var(--text-base);
   }
-}
-
-.schedule-head h1 {
-  font-size: clamp(var(--text-3xl), 6vw, var(--text-5xl));
 }

@@ -23,7 +23,7 @@
 }
 
 .item-list > li {
-  padding: var(--space-4) var(--card-spacing, var(--space-5));
+  padding: var(--space-4) var(--card-spacing);
   border-top: 1px solid var(--rule-soft);
 }
 
