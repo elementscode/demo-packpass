@@ -7,6 +7,20 @@ import { ScheduleClass } from "#app/shared/services/live";
 import { addClass, updateClass, cancelClass, NewClass, ClassChanges } from "#app/shared/services/studio";
 import { formatTime } from "#app/shared/studio";
 import { Day, weekDays, classesOn, spotsLeft, endsAt } from "#app/shared/schedule";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent } from "@elements/ui/card";
+import { Alert, AlertAction } from "@elements/ui/alert";
+import { ToggleGroup, ToggleGroupItem } from "@elements/ui/toggle-group";
+import { Table } from "@elements/ui/table";
+import { Badge } from "@elements/ui/badge";
+import { Progress } from "@elements/ui/progress";
+import { Empty } from "@elements/ui/empty";
+import { Field } from "@elements/ui/field";
+import { Input } from "@elements/ui/input";
+import { NumberInput } from "@elements/ui/number-input";
+import { NativeSelect } from "@elements/ui/native-select";
+import { DatePicker } from "@elements/ui/date-picker";
+import { TimePicker } from "@elements/ui/time-picker";
 
 export interface Option {
   id: string;
@@ -32,10 +46,6 @@ export function todayTotals(schedule: LiveView<ScheduleClass>, day: string) {
     waitlisted: list.reduce((n, c) => n + c.waitlisted, 0),
     open: list.filter((c) => +c.startsAt > Date.now()).reduce((n, c) => n + spotsLeft(c), 0),
   };
-}
-
-function fillPercent(c: ScheduleClass): string {
-  return `${Math.min(100, Math.round((c.booked / c.capacity) * 100))}%`;
 }
 
 function onEditClick(ui: StudioUI, edit: ClassChanges, c: ScheduleClass) {
@@ -75,6 +85,15 @@ function onCancelClassClick(ui: StudioUI, c: ScheduleClass) {
 
   ui.confirmCancel = "";
   ui.busy = "";
+}
+
+function onDayChange(ui: StudioUI, day: string, details: { cancel(): void }) {
+  if (!day) {
+    details.cancel();
+    return;
+  }
+
+  ui.editing = "";
 }
 
 function onClassTypeChange(draft: NewClass, types: Option[]) {
@@ -135,34 +154,29 @@ function onAddSubmit(ui: StudioUI, draft: NewClass) {
         <StudioNav active="schedule" />
 
         <div class="today-stats">
-          <div class="card"><div class="card-body"><span class="stat-value">{todayTotals(schedule, days[0].key).classes}</span><span class="stat-label">classes today</span></div></div>
-          <div class="card"><div class="card-body"><span class="stat-value">{todayTotals(schedule, days[0].key).booked}</span><span class="stat-label">spots booked today</span></div></div>
-          <div class="card"><div class="card-body"><span class="stat-value">{todayTotals(schedule, days[0].key).waitlisted}</span><span class="stat-label">on waitlists today</span></div></div>
-          <div class="card"><div class="card-body"><span class="stat-value">{todayTotals(schedule, days[0].key).open}</span><span class="stat-label">open spots left today</span></div></div>
+          <Card><CardContent><span class="stat-value">{todayTotals(schedule, days[0].key).classes}</span><span class="stat-label">classes today</span></CardContent></Card>
+          <Card><CardContent><span class="stat-value">{todayTotals(schedule, days[0].key).booked}</span><span class="stat-label">spots booked today</span></CardContent></Card>
+          <Card><CardContent><span class="stat-value">{todayTotals(schedule, days[0].key).waitlisted}</span><span class="stat-label">on waitlists today</span></CardContent></Card>
+          <Card><CardContent><span class="stat-value">{todayTotals(schedule, days[0].key).open}</span><span class="stat-label">open spots left today</span></CardContent></Card>
         </div>
 
-        <div e:if={ui.notice} class="callout is-success" role="status">
-          <div class="row" style={{ "justify-content": "space-between", gap: "var(--space-3)" }}>
-            <span>{ui.notice}</span>
-            <button class="is-ghost is-sm" onclick={() => ui.notice = ""}>Dismiss</button>
-          </div>
-        </div>
-        <div e:if={ui.error} class="callout is-danger" role="alert">{ui.error}</div>
+        <Alert e:if={ui.notice} variant="success" role="status" description={ui.notice}>
+          <AlertAction><Button variant="ghost" size="sm" onclick={() => ui.notice = ""}>Dismiss</Button></AlertAction>
+        </Alert>
+        <Alert e:if={ui.error} variant="danger" description={ui.error} />
 
         <div class="studio-grid">
           <section class="stack">
-            <nav class="day-strip" aria-label="Day">
-              <button e:for={d of days}
-                      class={["day-chip", d.key === ui.day && "is-active"]}
-                      aria-pressed={d.key === ui.day}
-                      onclick={() => { ui.day = d.key; ui.editing = ""; }}>
+            <ToggleGroup type="single" value={ui.day} variant="outline" label="Day" class="day-strip"
+                         onValueChange={(day, details) => onDayChange(ui, day, details)}>
+              <ToggleGroupItem e:for={d of days} value={d.key} class="day-chip">
                 <span class="day-name">{d.name}</span>
                 <span class="day-num">{d.num}</span>
-              </button>
-            </nav>
+              </ToggleGroupItem>
+            </ToggleGroup>
 
-            <div class="card table-wrap">
-              <table e:if={classesOn(schedule, ui.day).length > 0} class="session-table">
+            <Table e:if={classesOn(schedule, ui.day).length > 0} label="Classes" class="card">
+              <table class="session-table">
                 <thead>
                   <tr>
                     <th>Time</th>
@@ -182,98 +196,84 @@ function onAddSubmit(ui: StudioUI, draft: NewClass) {
                     </td>
                     <td class="hide-sm">{c.room}</td>
                     <td class="num">
-                      <span e:if={c.cancelledAt} class="pill is-danger">Cancelled</span>
+                      <Badge e:if={c.cancelledAt} variant="danger">Cancelled</Badge>
                       <span e:else>
                         {c.booked} / {c.capacity}
-                        <span class={["fill", spotsLeft(c) === 0 && "is-full"]}><span style={{ width: fillPercent(c) }}></span></span>
+                        <Progress value={c.booked} max={c.capacity} size="sm"
+                                  class={spotsLeft(c) === 0 ? "fill is-full" : "fill"}
+                                  attrs={{ "aria-label": `${c.booked} of ${c.capacity} booked` }} />
                       </span>
                     </td>
                     <td class="num hide-sm">
-                      <span e:if={c.waitlisted > 0} class="pill is-warning">{c.waitlisted} waiting</span>
+                      <Badge e:if={c.waitlisted > 0} variant="warning">{c.waitlisted} waiting</Badge>
                       <span e:else class="sub">None</span>
                     </td>
                     <td class="actions">
                       <div e:if={ui.confirmCancel === c.id} class="row" style={{ gap: "var(--space-2)", "justify-content": "flex-end" }}>
-                        <button class="is-ghost is-sm" onclick={() => ui.confirmCancel = ""}>Keep</button>
-                        <button class="is-danger is-sm" disabled={ui.busy === c.id} onclick={() => onCancelClassClick(ui, c)}>Cancel class</button>
+                        <Button variant="ghost" size="sm" onclick={() => ui.confirmCancel = ""}>Keep</Button>
+                        <Button variant="danger" size="sm" disabled={ui.busy === c.id} onclick={() => onCancelClassClick(ui, c)}>Cancel class</Button>
                       </div>
                       <div e:elseif={!c.cancelledAt} class="row" style={{ gap: "var(--space-2)", "justify-content": "flex-end" }}>
-                        <a class="button is-sm" href={`/studio/classes/${c.id}`}>Roster</a>
-                        <button class="is-ghost is-sm" onclick={() => onEditClick(ui, edit, c)}>Edit</button>
-                        <button e:if={+c.startsAt > Date.now()} class="is-ghost is-sm" onclick={() => ui.confirmCancel = c.id}>Cancel</button>
+                        <Button size="sm" href={`/studio/classes/${c.id}`}>Roster</Button>
+                        <Button variant="ghost" size="sm" onclick={() => onEditClick(ui, edit, c)}>Edit</Button>
+                        <Button e:if={+c.startsAt > Date.now()} variant="ghost" size="sm" onclick={() => ui.confirmCancel = c.id}>Cancel</Button>
                       </div>
                     </td>
                   </tr>
                   <tr e:if={ui.editing === c.id} class="edit-row">
                     <td colspan={6}>
                       <form class="edit-form" onsubmit={() => onEditSubmit(ui, edit, c)}>
-                        <div class="field">
-                          <label for={`instructor-${c.id}`}>Instructor</label>
-                          <select id={`instructor-${c.id}`} value={edit.instructorId}>
-                            <option e:for={i of instructors} value={i.id}>{i.name}</option>
-                          </select>
-                        </div>
-                        <div class="field">
-                          <label for={`capacity-${c.id}`}>Capacity</label>
-                          <input id={`capacity-${c.id}`} type="number" min={1} value={edit.capacity}>
-                        </div>
-                        <div class="field">
-                          <label for={`room-${c.id}`}>Room</label>
-                          <input id={`room-${c.id}`} value={edit.room}>
-                        </div>
+                        <Field label="Instructor" reserveError={false}>
+                          <NativeSelect value={edit.instructorId} block options={instructors.map((i) => ({ value: i.id, label: i.name }))} />
+                        </Field>
+                        <Field label="Capacity" reserveError={false}>
+                          <NumberInput value={edit.capacity} min={1} buttons="none" />
+                        </Field>
+                        <Field label="Room" reserveError={false}>
+                          <Input value={edit.room} />
+                        </Field>
                         <div class="row">
-                          <button type="button" class="is-ghost is-sm" onclick={() => ui.editing = ""}>Close</button>
-                          <button type="submit" class="is-primary is-sm" disabled={ui.busy === c.id}>Save</button>
+                          <Button variant="ghost" size="sm" onclick={() => ui.editing = ""}>Close</Button>
+                          <Button type="submit" variant="primary" size="sm" disabled={ui.busy === c.id}>Save</Button>
                         </div>
                       </form>
                     </td>
                   </tr>
                 </tbody>
               </table>
-              <div e:else class="empty-day">No classes on this day yet. Add one on the right.</div>
-            </div>
+            </Table>
+            <Empty e:else variant="outline" title="No classes on this day yet" description="Add one with the form beside the schedule." />
           </section>
 
-          <aside class="card">
-            <div class="card-head">
-              <h2>Add a class</h2>
-            </div>
-            <form class="card-body stack" onsubmit={() => onAddSubmit(ui, draft)}>
-              <div class="field">
-                <label for="new-type">Class</label>
-                <select id="new-type" value={draft.classTypeId} onchange={() => onClassTypeChange(draft, classTypes)}>
-                  <option e:for={t of classTypes} value={t.id}>{t.name}</option>
-                </select>
+          <Card title="Add a class" level={2}>
+            <form class="card-body stack add-form" onsubmit={() => onAddSubmit(ui, draft)}>
+              <Field label="Class" reserveError={false}>
+                <NativeSelect value={draft.classTypeId} block
+                              options={classTypes.map((t) => ({ value: t.id, label: t.name }))}
+                              onchange={() => onClassTypeChange(draft, classTypes)} />
+              </Field>
+              <Field label="Instructor" reserveError={false}>
+                <NativeSelect value={draft.instructorId} block options={instructors.map((i) => ({ value: i.id, label: i.name }))} />
+              </Field>
+              <div class="pair">
+                <Field label="Date" required reserveError={false}>
+                  <DatePicker value={draft.date} block required format={{ month: "short", day: "numeric" }} />
+                </Field>
+                <Field label="Start" required reserveError={false}>
+                  <TimePicker value={draft.time} step={300} block required />
+                </Field>
               </div>
-              <div class="field">
-                <label for="new-instructor">Instructor</label>
-                <select id="new-instructor" value={draft.instructorId}>
-                  <option e:for={i of instructors} value={i.id}>{i.name}</option>
-                </select>
+              <div class="pair">
+                <Field label="Capacity" required reserveError={false}>
+                  <NumberInput value={draft.capacity} min={1} buttons="none" />
+                </Field>
+                <Field label="Room" reserveError={false}>
+                  <Input value={draft.room} />
+                </Field>
               </div>
-              <div class="row" style={{ gap: "var(--space-3)" }}>
-                <div class="field" style={{ flex: "1" }}>
-                  <label for="new-date">Date</label>
-                  <input id="new-date" type="date" value={draft.date} required>
-                </div>
-                <div class="field" style={{ flex: "1" }}>
-                  <label for="new-time">Start</label>
-                  <input id="new-time" type="time" step={300} value={draft.time} required>
-                </div>
-              </div>
-              <div class="row" style={{ gap: "var(--space-3)" }}>
-                <div class="field" style={{ flex: "1" }}>
-                  <label for="new-capacity">Capacity</label>
-                  <input id="new-capacity" type="number" min={1} value={draft.capacity} required>
-                </div>
-                <div class="field" style={{ flex: "1.4" }}>
-                  <label for="new-room">Room</label>
-                  <input id="new-room" value={draft.room}>
-                </div>
-              </div>
-              <button type="submit" class="is-primary" disabled={ui.busy === "add"}>Add to schedule</button>
+              <Button type="submit" variant="primary" block disabled={ui.busy === "add"}>Add to schedule</Button>
             </form>
-          </aside>
+          </Card>
         </div>
       </div>
     </Layout>

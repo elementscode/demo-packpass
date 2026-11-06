@@ -1,11 +1,11 @@
-import "./style.css";
+import { Tabs, TabsList, TabsTrigger } from "@elements/ui/tabs";
 
 <StudioNav (active: string)>
-  <nav class="studio-nav tabs" aria-label="Studio">
-    <div class="tab-list">
-      <a class={["tab", active === "schedule" && "is-active"]} href="/studio">Schedule</a>
-      <a class={["tab", active === "members" && "is-active"]} href="/studio/members">Members</a>
-      <a class={["tab", active === "catalog" && "is-active"]} href="/studio/catalog">Classes and instructors</a>
-    </div>
-  </nav>
+  <Tabs value={active} class="studio-nav">
+    <TabsList label="Studio">
+      <TabsTrigger value="schedule" href="/studio">Schedule</TabsTrigger>
+      <TabsTrigger value="members" href="/studio/members">Members</TabsTrigger>
+      <TabsTrigger value="catalog" href="/studio/catalog">Classes and instructors</TabsTrigger>
+    </TabsList>
+  </Tabs>
 </StudioNav>

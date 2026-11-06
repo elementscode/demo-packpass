@@ -1,6 +1,7 @@
 import "./style.css";
 import { session } from "@elements/app";
 import { signout } from "#app/shared/services/auth";
+import { Button } from "@elements/ui/button";
 
 <Layout (active: string = "")>
   <div class="app">
@@ -19,7 +20,7 @@ import { signout } from "#app/shared/services/auth";
           <a href="/" class={[active === "schedule" && "is-active"]}>Schedule</a>
           <a href="/account" class={[active === "account" && "is-active"]}>Account</a>
           <a e:if={session.get("role") === "staff"} href="/studio" class={[active === "studio" && "is-active"]}>Studio</a>
-          <button class="is-ghost is-sm" onclick={() => signout()}>Sign out</button>
+          <Button variant="ghost" size="sm" onclick={() => signout()}>Sign out</Button>
         </nav>
       </div>
     </header>

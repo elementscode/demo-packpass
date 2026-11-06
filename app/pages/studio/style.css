@@ -42,6 +42,7 @@
 
 .day-strip {
   display: grid;
+  width: 100%;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-2);
 }
@@ -56,31 +57,20 @@
   line-height: var(--leading-snug);
 }
 
+.day-chip[data-state="on"] {
+  border-color: var(--accent);
+}
+
 .day-chip .day-name {
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
-  color: var(--ink-dim);
 }
 
 .day-chip .day-num {
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
-}
-
-.day-chip.is-active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-deep);
-}
-
-.day-chip.is-active .day-name {
-  color: var(--accent-deep);
-}
-
-.session-table {
-  width: 100%;
 }
 
 .session-table td,
@@ -101,12 +91,10 @@
 }
 
 .session-table .num {
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .session-table .actions {
-  text-align: right;
   white-space: nowrap;
 }
 
@@ -115,23 +103,12 @@
 }
 
 .fill {
-  display: block;
   width: 5rem;
-  height: 0.375rem;
   margin-top: var(--space-1);
-  border-radius: var(--radius-full);
-  background: var(--bg-muted);
-  overflow: hidden;
 }
 
-.fill span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-}
-
-.fill.is-full span {
-  background: var(--warning);
+.fill.is-full {
+  --progress-color: var(--warning);
 }
 
 .edit-row td {
@@ -147,12 +124,6 @@
 
 .edit-form .row {
   gap: var(--space-2);
-}
-
-.empty-day {
-  padding: var(--space-8);
-  text-align: center;
-  color: var(--ink-soft);
 }
 
 @media (max-width: 64rem) {
@@ -177,25 +148,7 @@
   .edit-form {
     grid-template-columns: minmax(0, 1fr);
   }
-}
 
-aside .field {
-  min-width: 0;
-}
-
-aside .field input {
-  width: 100%;
-  min-width: 0;
-}
-
-/* Scrolls sideways on a phone instead of clipping the actions, and contains
-   the absolutely positioned sr-only header so it cannot widen the page. */
-.table-wrap {
-  position: relative;
-  overflow-x: auto;
-}
-
-@media (max-width: 40rem) {
   .session-table .time .sub {
     display: none;
   }
@@ -207,4 +160,10 @@ aside .field input {
   .day-chip .day-name {
     letter-spacing: var(--tracking-normal);
   }
+}
+
+.add-form .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
