@@ -77,14 +77,6 @@
   color: var(--ink-soft);
 }
 
-.offer .card-foot {
-  justify-content: stretch;
-}
-
-.offer .card-foot button {
-  width: 100%;
-}
-
 .booking-list {
   margin: 0;
   padding: 0;
@@ -148,5 +140,10 @@
 
 .price-row {
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.price {
+  white-space: nowrap;
 }

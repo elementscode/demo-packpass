@@ -6,6 +6,10 @@ import { MyBooking, Member } from "#app/shared/services/live";
 import { cancelBooking } from "#app/shared/services/booking";
 import { buyPack, startMembership, cancelMembership, resumeMembership } from "#app/shared/services/billing";
 import { PACKS, UNLIMITED, money, formatDay, formatWhen, canCancelForCredit, findPack } from "#app/shared/studio";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent, CardFooter } from "@elements/ui/card";
+import { Alert } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
 
 export interface PaymentRow {
   id: string;
@@ -143,19 +147,14 @@ function bookingNote(b: MyBooking): string {
           <p>{me.at(0)?.email}</p>
         </div>
 
-        <div e:if={welcome} class="callout is-info">
-          <div class="callout-title">Welcome to PackPass</div>
-          <div class="callout-body">Pick a class pack or go unlimited below, then book your first class from the schedule.</div>
-        </div>
+        <Alert e:if={welcome} variant="info" role="none" title="Welcome to PackPass"
+               description="Pick a class pack or go unlimited below, then book your first class from the schedule." />
 
-        <div e:if={ui.notice} class="callout is-success" role="status">{ui.notice}</div>
-        <div e:if={ui.error} class="callout is-danger" role="alert">{ui.error}</div>
+        <Alert e:if={ui.notice} variant="success" role="status" description={ui.notice} />
+        <Alert e:if={ui.error} variant="danger" description={ui.error} />
 
-        <section class="card">
-          <div class="card-head">
-            <h2>Your plan</h2>
-          </div>
-          <div class="card-body stack">
+        <Card title="Your plan" level={2}>
+          <CardContent class="stack">
             <div class="plan-summary">
               <div class="stat">
                 <span class="stat-value">{isUnlimited(me.at(0)) ? "Unlimited" : "Class pack"}</span>
@@ -176,23 +175,24 @@ function bookingNote(b: MyBooking): string {
             </div>
 
             <div e:if={isUnlimited(me.at(0)) && me.at(0)!.stripeManaged} class="row" style={{ gap: "var(--space-3)", "flex-wrap": "wrap" }}>
-              <button e:if={!me.at(0)!.cancelAtPeriodEnd}
-                      class="is-sm"
-                      disabled={ui.busy === "membership"}
+              <Button e:if={!me.at(0)!.cancelAtPeriodEnd}
+                      size="sm"
+                      loading={ui.busy === "membership"}
                       onclick={() => onMembershipClick(ui, true)}>
                 Cancel membership
-              </button>
-              <button e:else
-                      class="is-primary is-sm"
-                      disabled={ui.busy === "membership"}
+              </Button>
+              <Button e:else
+                      variant="primary"
+                      size="sm"
+                      loading={ui.busy === "membership"}
                       onclick={() => onMembershipClick(ui, false)}>
                 Keep my membership
-              </button>
+              </Button>
               <span class="muted">Billed {money(UNLIMITED.priceCents)} a month by card.</span>
             </div>
             <p e:elseif={isUnlimited(me.at(0))} class="muted">Your membership is managed by the studio. Ask at the front desk to change it.</p>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
 
         <section id="buy" class="stack">
           <div class="stack is-xs">
@@ -201,44 +201,46 @@ function bookingNote(b: MyBooking): string {
           </div>
 
           <div class="offers">
-            <div e:for={pack of PACKS} class="card offer">
-              <div class="card-body stack is-sm">
+            <Card e:for={pack of PACKS} class="offer">
+              <CardContent class="stack is-sm">
                 <h3>{pack.name}</h3>
                 <div class="price">{money(pack.priceCents)}</div>
                 <p>{money(pack.priceCents / pack.credits)} a class. {pack.credits} credits, added the moment you pay.</p>
-              </div>
-              <div class="card-foot">
-                <button disabled={ui.busy !== ""} onclick={() => onBuyClick(ui, pack.id)}>
-                  {ui.busy === pack.id ? "Opening checkout…" : `Buy ${pack.credits} classes`}
-                </button>
-              </div>
-            </div>
+              </CardContent>
+              <CardFooter align="stack">
+                <Button block
+                        loading={ui.busy === pack.id}
+                        disabled={ui.busy !== "" && ui.busy !== pack.id}
+                        onclick={() => onBuyClick(ui, pack.id)}>
+                  Buy {pack.credits} classes
+                </Button>
+              </CardFooter>
+            </Card>
 
-            <div class="card offer is-featured">
-              <div class="card-body stack is-sm">
+            <Card class="offer is-featured">
+              <CardContent class="stack is-sm">
                 <h3>{UNLIMITED.name}</h3>
                 <div class="row price-row">
                   <div class="price">{money(UNLIMITED.priceCents)}<small> / month</small></div>
-                  <span class="pill is-accent">Best value</span>
+                  <Badge variant="accent">Best value</Badge>
                 </div>
                 <p>Every class, every week, no credits needed. Cancel any time.</p>
-              </div>
-              <div class="card-foot">
-                <button class="is-primary"
-                        disabled={ui.busy !== "" || isUnlimited(me.at(0))}
+              </CardContent>
+              <CardFooter align="stack">
+                <Button variant="primary"
+                        block
+                        loading={ui.busy === "unlimited"}
+                        disabled={(ui.busy !== "" && ui.busy !== "unlimited") || isUnlimited(me.at(0))}
                         onclick={() => onBuyClick(ui, "unlimited")}>
-                  {isUnlimited(me.at(0)) ? "You're unlimited" : ui.busy === "unlimited" ? "Opening checkout…" : "Go unlimited"}
-                </button>
-              </div>
-            </div>
+                  {isUnlimited(me.at(0)) ? "You're unlimited" : "Go unlimited"}
+                </Button>
+              </CardFooter>
+            </Card>
           </div>
         </section>
 
-        <section class="card">
-          <div class="card-head">
-            <h2>Upcoming classes</h2>
-          </div>
-          <div class="card-body">
+        <Card title="Upcoming classes" level={2}>
+          <CardContent>
             <ul e:if={upcoming(mine).length > 0} class="booking-list">
               <li e:for={b of upcoming(mine)}>
                 <div class="what">
@@ -249,41 +251,35 @@ function bookingNote(b: MyBooking): string {
                   <span class="muted">
                     {b.status === "waitlisted" ? "Leave the waitlist?" : !b.usedCredit ? "Cancel this class?" : canCancelForCredit(b.startsAt) ? "Cancel? Your credit comes back." : "Cancel? It's inside 12 hours, so no credit back."}
                   </span>
-                  <button class="is-ghost is-sm" onclick={() => ui.confirming = ""}>Keep</button>
-                  <button class="is-danger is-sm" disabled={ui.busy === b.id} onclick={() => onCancelClick(ui, b)}>Yes, cancel</button>
+                  <Button variant="ghost" size="sm" onclick={() => ui.confirming = ""}>Keep</Button>
+                  <Button variant="danger" size="sm" disabled={ui.busy === b.id} onclick={() => onCancelClick(ui, b)}>Yes, cancel</Button>
                 </div>
                 <div e:else class="actions row">
-                  <span class={["pill", b.status === "waitlisted" ? "is-warning" : "is-success"]}>{bookingNote(b)}</span>
-                  <button class="is-ghost is-sm" onclick={() => ui.confirming = b.id}>{b.status === "waitlisted" ? "Leave" : "Cancel"}</button>
+                  <Badge variant={b.status === "waitlisted" ? "warning" : "success"}>{bookingNote(b)}</Badge>
+                  <Button variant="ghost" size="sm" onclick={() => ui.confirming = b.id}>{b.status === "waitlisted" ? "Leave" : "Cancel"}</Button>
                 </div>
               </li>
             </ul>
             <p e:else class="muted">No upcoming classes. <a class="link-action" href="/">Find one on the schedule</a>.</p>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
 
-        <section e:if={history(mine).length > 0} class="card">
-          <div class="card-head">
-            <h2>Recent activity</h2>
-          </div>
-          <div class="card-body">
+        <Card e:if={history(mine).length > 0} title="Recent activity" level={2}>
+          <CardContent>
             <ul class="booking-list">
               <li e:for={b of history(mine)}>
                 <div class="what">
                   <strong>{b.className}</strong>
                   <span class="when">{formatWhen(b.startsAt)} · {b.instructorName}</span>
                 </div>
-                <span class={["pill", b.checkedInAt && "is-success"]}>{bookingNote(b)}</span>
+                <Badge variant={b.checkedInAt ? "success" : "secondary"}>{bookingNote(b)}</Badge>
               </li>
             </ul>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
 
-        <section e:if={payments.length > 0} class="card">
-          <div class="card-head">
-            <h2>Purchases</h2>
-          </div>
-          <div class="card-body">
+        <Card e:if={payments.length > 0} title="Purchases" level={2}>
+          <CardContent>
             <ul class="booking-list">
               <li e:for={p of payments}>
                 <div class="what">
@@ -293,8 +289,8 @@ function bookingNote(b: MyBooking): string {
                 <span>{money(p.amountTotal)}</span>
               </li>
             </ul>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
       </div>
     </Layout>
   </body>
