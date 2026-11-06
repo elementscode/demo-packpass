@@ -4,6 +4,10 @@ import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { Layout } from "#app/shared/templates/layout";
 import { money } from "#app/shared/studio";
 import { payTestCheckout, TestLine } from "./services";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent } from "@elements/ui/card";
+import { Alert } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
 
 interface PayUI {
   busy: boolean;
@@ -40,11 +44,11 @@ function onPay(ui: PayUI, line: TestLine) {
             <p class="eyebrow">Checkout</p>
             <h1>Review and pay</h1>
           </div>
-          <span class="pill is-warning test-badge">Test mode</span>
+          <Badge variant="warning" class="test-badge">Test mode</Badge>
         </div>
 
-        <section class="card checkout-card">
-          <div class="card-body stack">
+        <Card class="checkout-card">
+          <CardContent class="stack">
             <p class="checkout-email">Paying as <strong>{email}</strong></p>
 
             <div class="line-item">
@@ -60,18 +64,15 @@ function onPay(ui: PayUI, line: TestLine) {
               <span class="total-amount">{money(line.amountCents)}</span>
             </div>
 
-            <p e:if={ui.error} class="callout is-danger" role="alert">{ui.error}</p>
+            <Alert e:if={ui.error} variant="danger" description={ui.error} />
 
-            <button type="button"
-                    class={["is-primary is-block is-lg", ui.busy && "is-loading"]}
-                    disabled={ui.busy}
-                    onclick={() => onPay(ui, line)}>
-              {ui.busy ? "Paying…" : `Pay ${money(line.amountCents)}`}
-            </button>
+            <Button variant="primary" size="lg" block loading={ui.busy} onclick={() => onPay(ui, line)}>
+              Pay {money(line.amountCents)}
+            </Button>
 
             <a class="checkout-cancel link-action" href="/account#buy">Cancel and go back</a>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
 
         <p class="test-note">
           This is the built-in test checkout: no card is asked for and nothing is

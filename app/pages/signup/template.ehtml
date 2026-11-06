@@ -3,6 +3,11 @@ import { redirect } from "@elements/app";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { Layout } from "#app/shared/templates/layout";
 import { signup, MIN_PASSWORD } from "#app/shared/services/auth";
+import { Button } from "@elements/ui/button";
+import { Card } from "@elements/ui/card";
+import { Alert } from "@elements/ui/alert";
+import { Field } from "@elements/ui/field";
+import { Input } from "@elements/ui/input";
 
 interface SignupForm {
   name: string;
@@ -43,45 +48,36 @@ function onSubmit(form: SignupForm) {
             <p class="lede">Then pick a 5 or 10 class pack, or go unlimited, and book your first class.</p>
           </div>
 
-          <form class="card" onsubmit={() => onSubmit(form)}>
-            <div class="card-body stack">
-              <p e:if={form.error} class="callout is-danger" role="alert">{form.error}</p>
+          <Card>
+            <form class="card-body stack" onsubmit={() => onSubmit(form)}>
+              <Alert e:if={form.error} variant="danger" description={form.error} />
 
-              <div class="field">
-                <label for="name">Name</label>
-                <input id="name" name="name" value={form.name} autocomplete="name" placeholder="Ada Lovelace" required>
-              </div>
+              <Field label="Name" reserveError={false}>
+                <Input name="name" value={form.name} placeholder="Ada Lovelace" required attrs={{ autocomplete: "name" }} />
+              </Field>
 
-              <div class="field">
-                <label for="email">Email</label>
-                <input id="email"
+              <Field label="Email" reserveError={false}>
+                <Input type="email"
                        name="email"
-                       type="email"
                        value={form.email}
-                       autocomplete="email"
-                       autocapitalize="none"
-                       spellcheck={false}
                        placeholder="you@example.com"
-                       required>
-              </div>
+                       required
+                       attrs={{ autocomplete: "email", autocapitalize: "none", spellcheck: "false" }} />
+              </Field>
 
-              <div class="field">
-                <label for="password">Password</label>
-                <input id="password"
+              <Field label="Password" description={`At least ${MIN_PASSWORD} characters.`}>
+                <Input type="password"
                        name="password"
-                       type="password"
                        value={form.password}
-                       autocomplete="new-password"
-                       minlength={MIN_PASSWORD}
-                       required>
-                <p class="hint">At least {MIN_PASSWORD} characters.</p>
-              </div>
+                       required
+                       attrs={{ autocomplete: "new-password", minlength: MIN_PASSWORD }} />
+              </Field>
 
-              <button type="submit" class="is-primary is-block" disabled={form.busy}>Create account</button>
+              <Button type="submit" variant="primary" block loading={form.busy}>Create account</Button>
 
               <p class="signup-alt">Already a member? <a class="link-action" href="/signin">Sign in</a></p>
-            </div>
-          </form>
+            </form>
+          </Card>
         </div>
       </div>
     </Layout>
