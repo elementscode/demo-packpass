@@ -4,7 +4,7 @@ import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { Layout } from "#app/shared/templates/layout";
 import { signin } from "#app/shared/services/auth";
 import { Button } from "@elements/ui/button";
-import { Card } from "@elements/ui/card";
+import { Card, CardContent } from "@elements/ui/card";
 import { Alert } from "@elements/ui/alert";
 import { Badge } from "@elements/ui/badge";
 import { Field } from "@elements/ui/field";
@@ -94,7 +94,7 @@ function useLogin(form: SigninForm, login: DemoLogin) {
         </section>
 
         <Card e:if={demoLogins.length > 0} title="Demo logins" level={2} class="demo-card">
-          <div class="card-body stack is-sm">
+          <CardContent class="stack is-sm">
             <p class="demo-note">Every account's password is <code>{DEMO_PASSWORD}</code>. Pick one to sign in as it.</p>
 
             <ul class="demo-list stack is-xs">
@@ -109,7 +109,7 @@ function useLogin(form: SigninForm, login: DemoLogin) {
                 </Button>
               </li>
             </ul>
-          </div>
+          </CardContent>
         </Card>
       </div>
     </Layout>
