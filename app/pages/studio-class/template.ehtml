@@ -7,6 +7,13 @@ import { ScheduleClass, RosterEntry } from "#app/shared/services/live";
 import { checkIn, removeFromClass } from "#app/shared/services/booking";
 import { formatDay, formatTime, formatWhen } from "#app/shared/studio";
 import { endsAt, spotsLeft } from "#app/shared/schedule";
+import { Button } from "@elements/ui/button";
+import { Card } from "@elements/ui/card";
+import { Alert } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
+import { Empty } from "@elements/ui/empty";
+import { Icon } from "@elements/ui/icon";
+import { Toggle } from "@elements/ui/toggle";
 
 interface RosterUI {
   removing: string;
@@ -35,6 +42,11 @@ function planLabel(r: RosterEntry): string {
   }
 
   return `${r.credits} ${r.credits === 1 ? "credit" : "credits"} left`;
+}
+
+function onCheckChange(ui: RosterUI, r: RosterEntry, details: { cancel(): void }) {
+  details.cancel();
+  onCheckClick(ui, r);
 }
 
 function onCheckClick(ui: RosterUI, r: RosterEntry) {
@@ -94,56 +106,49 @@ function onRemoveClick(ui: RosterUI, r: RosterEntry, refund: boolean) {
               </p>
             </div>
             <div class="class-stats cluster">
-              <span e:if={classes.get(sessionId)!.cancelledAt} class="pill is-danger">Cancelled</span>
-              <span class="pill">{classes.get(sessionId)!.booked} / {classes.get(sessionId)!.capacity} booked</span>
-              <span class={["pill", spotsLeft(classes.get(sessionId)!) === 0 ? "is-warning" : "is-success"]}>
+              <Badge e:if={classes.get(sessionId)!.cancelledAt} variant="danger">Cancelled</Badge>
+              <Badge variant="secondary">{classes.get(sessionId)!.booked} / {classes.get(sessionId)!.capacity} booked</Badge>
+              <Badge variant={spotsLeft(classes.get(sessionId)!) === 0 ? "warning" : "success"}>
                 {spotsLeft(classes.get(sessionId)!) === 0 ? "Full" : `${spotsLeft(classes.get(sessionId)!)} open`}
-              </span>
-              <span class="pill is-success"><span class="pill-dot"></span>{booked(roster).filter((r) => r.checkedInAt).length} checked in</span>
+              </Badge>
+              <Badge variant="success" dot>{booked(roster).filter((r) => r.checkedInAt).length} checked in</Badge>
             </div>
           </div>
 
-          <div e:if={ui.notice} class="callout is-success" role="status">{ui.notice}</div>
-          <div e:if={ui.error} class="callout is-danger" role="alert">{ui.error}</div>
+          <Alert e:if={ui.notice} variant="success" role="status" description={ui.notice} />
+          <Alert e:if={ui.error} variant="danger" description={ui.error} />
 
           <div class="roster-grid">
-            <section class="card">
-              <div class="card-head">
-                <h2>Roster</h2>
-              </div>
+            <Card title="Roster" level={2}>
               <ul e:if={booked(roster).length > 0} class="roster">
                 <li e:for={r of booked(roster)} class={[r.checkedInAt && "is-here"]}>
-                  <button class={["check", r.checkedInAt && "is-on"]}
-                          aria-label={r.checkedInAt ? `Undo check-in for ${r.memberName}` : `Check in ${r.memberName}`}
-                          aria-pressed={!!r.checkedInAt}
+                  <Toggle variant="outline"
+                          class="check"
+                          pressed={!!r.checkedInAt}
+                          label={r.checkedInAt ? `Undo check-in for ${r.memberName}` : `Check in ${r.memberName}`}
                           disabled={ui.busy === r.id}
-                          onclick={() => onCheckClick(ui, r)}>
-                    <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
-                      <path d="M4 10.5l4 4 8-9" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                  </button>
+                          onPressedChange={(pressed, details) => onCheckChange(ui, r, details)}>
+                    <Icon name="check" size={18} />
+                  </Toggle>
                   <div class="who">
                     <span class="name">{r.memberName}</span>
                     <span class="sub">{r.checkedInAt ? `Checked in ${formatTime(r.checkedInAt)}` : r.memberEmail} · {planLabel(r)}</span>
                   </div>
                   <div e:if={ui.removing === r.id} class="end row">
-                    <button class="is-ghost is-sm" onclick={() => ui.removing = ""}>Keep</button>
-                    <button class="is-sm" disabled={ui.busy === r.id} onclick={() => onRemoveClick(ui, r, false)}>Remove</button>
-                    <button class="is-danger is-sm" disabled={ui.busy === r.id} onclick={() => onRemoveClick(ui, r, true)}>Remove + refund</button>
+                    <Button variant="ghost" size="sm" onclick={() => ui.removing = ""}>Keep</Button>
+                    <Button size="sm" disabled={ui.busy === r.id} onclick={() => onRemoveClick(ui, r, false)}>Remove</Button>
+                    <Button variant="danger" size="sm" disabled={ui.busy === r.id} onclick={() => onRemoveClick(ui, r, true)}>Remove + refund</Button>
                   </div>
                   <div e:else class="end row">
-                    <button class="is-ghost is-sm" onclick={() => ui.removing = r.id}>Remove</button>
+                    <Button variant="ghost" size="sm" onclick={() => ui.removing = r.id}>Remove</Button>
                   </div>
                 </li>
               </ul>
-              <p e:else class="empty">Nobody is booked yet.</p>
-            </section>
+              <Empty e:else title="Nobody is booked yet" level={3} />
+            </Card>
 
             <div class="stack">
-              <section class="card">
-                <div class="card-head">
-                  <h2>Waitlist</h2>
-                </div>
+              <Card title="Waitlist" level={2}>
                 <ul e:if={waiting(roster).length > 0} class="roster">
                   <li e:for={r of waiting(roster)}>
                     <span class="place">{waiting(roster).indexOf(r) + 1}</span>
@@ -151,16 +156,14 @@ function onRemoveClick(ui: RosterUI, r: RosterEntry, refund: boolean) {
                       <span class="name">{r.memberName}</span>
                       <span class="sub">Joined {r.waitlistedAt ? formatWhen(r.waitlistedAt) : ""} · {planLabel(r)}</span>
                     </div>
-                    <button class="is-ghost is-sm" disabled={ui.busy === r.id} onclick={() => onRemoveClick(ui, r, false)}>Remove</button>
+                    <Button variant="ghost" size="sm" disabled={ui.busy === r.id} onclick={() => onRemoveClick(ui, r, false)}>Remove</Button>
                   </li>
                 </ul>
-                <p e:else class="empty">No one is waiting. When the class fills, members can join here and are booked in order as spots open.</p>
-              </section>
+                <Empty e:else title="No one is waiting" level={3}
+                       description="When the class fills, members can join here and are booked in order as spots open." />
+              </Card>
 
-              <section e:if={cancelled(roster).length > 0} class="card">
-                <div class="card-head">
-                  <h2>Cancelled</h2>
-                </div>
+              <Card e:if={cancelled(roster).length > 0} title="Cancelled" level={2}>
                 <ul class="roster">
                   <li e:for={r of cancelled(roster)}>
                     <div class="who">
@@ -169,12 +172,12 @@ function onRemoveClick(ui: RosterUI, r: RosterEntry, refund: boolean) {
                     </div>
                   </li>
                 </ul>
-              </section>
+              </Card>
             </div>
           </div>
         </div>
 
-        <div e:else class="callout is-warning">This class is no longer on the schedule. <a href="/studio">Back to the schedule</a></div>
+        <Alert e:else variant="warning" role="none">This class is no longer on the schedule. <a href="/studio">Back to the schedule</a></Alert>
       </div>
     </Layout>
   </body>
