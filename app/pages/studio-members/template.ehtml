@@ -6,6 +6,13 @@ import { StudioNav } from "#app/shared/templates/studio-nav";
 import { Member } from "#app/shared/services/live";
 import { adjustCredits, setCompMembership } from "#app/shared/services/studio";
 import { formatDay } from "#app/shared/studio";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent } from "@elements/ui/card";
+import { Alert } from "@elements/ui/alert";
+import { Badge } from "@elements/ui/badge";
+import { Icon } from "@elements/ui/icon";
+import { Input } from "@elements/ui/input";
+import { Table } from "@elements/ui/table";
 
 interface MembersUI {
   query: string;
@@ -82,20 +89,20 @@ function onCompClick(ui: MembersUI, m: Member, on: boolean) {
         <StudioNav active="members" />
 
         <div class="members-summary">
-          <div class="card"><div class="card-body"><span class="stat-value">{visibleMembers(members, "").length}</span><span class="stat-label">members</span></div></div>
-          <div class="card"><div class="card-body"><span class="stat-value">{visibleMembers(members, "").filter(isUnlimited).length}</span><span class="stat-label">unlimited memberships</span></div></div>
-          <div class="card"><div class="card-body"><span class="stat-value">{visibleMembers(members, "").reduce((n, m) => n + m.credits, 0)}</span><span class="stat-label">unused pack credits</span></div></div>
-          <div class="card"><div class="card-body"><span class="stat-value">{visibleMembers(members, "").reduce((n, m) => n + m.upcoming, 0)}</span><span class="stat-label">upcoming bookings</span></div></div>
+          <Card><CardContent><span class="stat-value">{visibleMembers(members, "").length}</span><span class="stat-label">members</span></CardContent></Card>
+          <Card><CardContent><span class="stat-value">{visibleMembers(members, "").filter(isUnlimited).length}</span><span class="stat-label">unlimited memberships</span></CardContent></Card>
+          <Card><CardContent><span class="stat-value">{visibleMembers(members, "").reduce((n, m) => n + m.credits, 0)}</span><span class="stat-label">unused pack credits</span></CardContent></Card>
+          <Card><CardContent><span class="stat-value">{visibleMembers(members, "").reduce((n, m) => n + m.upcoming, 0)}</span><span class="stat-label">upcoming bookings</span></CardContent></Card>
         </div>
 
-        <div e:if={ui.error} class="callout is-danger" role="alert">{ui.error}</div>
+        <Alert e:if={ui.error} variant="danger" description={ui.error} />
 
         <div class="members-toolbar row">
-          <input type="search" aria-label="Search members" placeholder="Search by name or email" value={ui.query}>
+          <Input type="search" value={ui.query} placeholder="Search by name or email" attrs={{ "aria-label": "Search members" }} />
           <span class="stat-label">{visibleMembers(members, ui.query).length} shown</span>
         </div>
 
-        <div class="card table-wrap">
+        <Table label="Members" class="card">
           <table class="members-table">
             <thead>
               <tr>
@@ -115,27 +122,27 @@ function onCompClick(ui: MembersUI, m: Member, on: boolean) {
                   <span class="sub">{m.email}</span>
                 </td>
                 <td>
-                  <span class={["pill", isUnlimited(m) ? (m.cancelAtPeriodEnd ? "is-warning" : "is-success") : ""]}>{membershipLabel(m)}</span>
+                  <Badge variant={isUnlimited(m) ? (m.cancelAtPeriodEnd ? "warning" : "success") : "secondary"}>{membershipLabel(m)}</Badge>
                   <span e:if={isUnlimited(m)} class="sub">{m.stripeManaged ? "Billed by Stripe" : "Granted by the studio"}</span>
                 </td>
                 <td>
                   <div class="credits row">
-                    <button class="is-ghost is-sm is-icon" aria-label={`Remove a credit from ${m.name}`} disabled={ui.busy === m.id || m.credits === 0} onclick={() => onAdjustClick(ui, m, -1)}>−</button>
+                    <Button variant="ghost" size="sm" icon label={`Remove a credit from ${m.name}`} disabled={ui.busy === m.id || m.credits === 0} onclick={() => onAdjustClick(ui, m, -1)}><Icon name="minus" /></Button>
                     <span class="count">{m.credits}</span>
-                    <button class="is-ghost is-sm is-icon" aria-label={`Add a credit for ${m.name}`} disabled={ui.busy === m.id} onclick={() => onAdjustClick(ui, m, 1)}>+</button>
+                    <Button variant="ghost" size="sm" icon label={`Add a credit for ${m.name}`} disabled={ui.busy === m.id} onclick={() => onAdjustClick(ui, m, 1)}><Icon name="plus" /></Button>
                   </div>
                 </td>
                 <td class="num hide-sm">{m.upcoming}</td>
                 <td class="num hide-sm">{m.attended}</td>
                 <td class="hide-sm">{formatDay(m.createdAt)}</td>
                 <td class="actions">
-                  <button e:if={!isUnlimited(m)} class="is-sm" disabled={ui.busy === m.id} onclick={() => onCompClick(ui, m, true)}>Grant unlimited</button>
-                  <button e:elseif={!m.stripeManaged} class="is-ghost is-sm" disabled={ui.busy === m.id} onclick={() => onCompClick(ui, m, false)}>End unlimited</button>
+                  <Button e:if={!isUnlimited(m)} size="sm" disabled={ui.busy === m.id} onclick={() => onCompClick(ui, m, true)}>Grant unlimited</Button>
+                  <Button e:elseif={!m.stripeManaged} variant="ghost" size="sm" disabled={ui.busy === m.id} onclick={() => onCompClick(ui, m, false)}>End unlimited</Button>
                 </td>
               </tr>
             </tbody>
           </table>
-        </div>
+        </Table>
       </div>
     </Layout>
   </body>
