@@ -43,10 +43,6 @@
   max-width: 20rem;
 }
 
-.members-table td {
-  vertical-align: middle;
-}
-
 .members-table .sub {
   display: block;
   font-size: var(--text-xs);
@@ -70,7 +66,6 @@
 
 .members-table .actions {
   text-align: right;
-  white-space: nowrap;
 }
 
 @media (max-width: 48rem) {

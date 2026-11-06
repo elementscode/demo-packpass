@@ -73,29 +73,15 @@
   font-weight: var(--weight-semibold);
 }
 
-.session-table td,
-.session-table th {
-  vertical-align: middle;
-}
-
 .session-table .time {
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .session-table .sub {
   display: block;
   font-size: var(--text-xs);
   color: var(--ink-dim);
-}
-
-.session-table .num {
-  white-space: nowrap;
-}
-
-.session-table .actions {
-  white-space: nowrap;
 }
 
 .session-table tr.is-cancelled td {
@@ -126,6 +112,12 @@
   gap: var(--space-2);
 }
 
+.add-form .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
 @media (max-width: 64rem) {
   .studio-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -141,12 +133,12 @@
     gap: var(--space-1);
   }
 
-  .session-table .hide-sm {
-    display: none;
+  .day-chip .day-name {
+    letter-spacing: var(--tracking-normal);
   }
 
-  .edit-form {
-    grid-template-columns: minmax(0, 1fr);
+  .session-table .hide-sm {
+    display: none;
   }
 
   .session-table .time .sub {
@@ -157,13 +149,7 @@
     width: 3rem;
   }
 
-  .day-chip .day-name {
-    letter-spacing: var(--tracking-normal);
+  .edit-form {
+    grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.add-form .pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
 }
