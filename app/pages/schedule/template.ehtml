@@ -6,6 +6,13 @@ import { ScheduleClass, MyBooking, Member } from "#app/shared/services/live";
 import { bookClass, cancelBooking } from "#app/shared/services/booking";
 import { formatTime, formatDay, formatWhen, canCancelForCredit, CANCEL_WINDOW_HOURS } from "#app/shared/studio";
 import { Kind, Day, weekDays, classesOn, spotsLeft, endsAt } from "#app/shared/schedule";
+import { Button } from "@elements/ui/button";
+import { Card, CardContent } from "@elements/ui/card";
+import { Alert, AlertAction } from "@elements/ui/alert";
+import { ToggleGroup, ToggleGroupItem } from "@elements/ui/toggle-group";
+import { Badge } from "@elements/ui/badge";
+import { Empty } from "@elements/ui/empty";
+import { NativeSelect } from "@elements/ui/native-select";
 
 interface ScheduleUI {
   day: string;
@@ -66,6 +73,15 @@ function onCancelConfirm(ui: ScheduleUI, b: MyBooking) {
   ui.busy = "";
 }
 
+function onDayChange(ui: ScheduleUI, day: string, details: { cancel(): void }) {
+  if (!day) {
+    details.cancel();
+    return;
+  }
+
+  ui.confirming = "";
+}
+
 function cancelNote(b: MyBooking): string {
   if (b.status === "waitlisted") {
     return "You'll lose your place in line.";
@@ -102,30 +118,25 @@ function cancelNote(b: MyBooking): string {
             <p>Book with a credit or your unlimited plan. Cancel {CANCEL_WINDOW_HOURS}+ hours ahead and the credit comes back.</p>
           </div>
 
-          <div e:if={ui.notice} class={["callout", "notice", "is-" + ui.tone]} role="status">
-            <div class="row" style={{ "justify-content": "space-between", gap: "var(--space-3)" }}>
-              <span>{ui.notice}</span>
-              <button class="is-ghost is-sm" aria-label="Dismiss" onclick={() => ui.notice = ""}>Dismiss</button>
-            </div>
-          </div>
+          <Alert e:if={ui.notice} variant={ui.tone} role="status" description={ui.notice} class="notice">
+            <AlertAction><Button variant="ghost" size="sm" onclick={() => ui.notice = ""}>Dismiss</Button></AlertAction>
+          </Alert>
 
-          <nav class="day-strip" aria-label="Day">
-            <button e:for={d of days}
-                    class={["day-chip", d.key === ui.day && "is-active"]}
-                    aria-pressed={d.key === ui.day}
-                    onclick={() => { ui.day = d.key; ui.confirming = ""; }}>
+          <ToggleGroup type="single" value={ui.day} variant="outline" label="Day" class="day-strip"
+                       onValueChange={(day, details) => onDayChange(ui, day, details)}>
+            <ToggleGroupItem e:for={d of days} value={d.key} class="day-chip">
               <span class="day-name">{d.name}</span>
               <span class="day-num">{d.num}</span>
-            </button>
-          </nav>
+            </ToggleGroupItem>
+          </ToggleGroup>
 
           <div class="schedule-toolbar row">
             <h2>{days.find((d) => d.key === ui.day)?.label}</h2>
-            <select aria-label="Class type" class="is-sm" value={ui.kind}>
+            <NativeSelect value={ui.kind} size="sm" attrs={{ "aria-label": "Class type" }}>
               <option value="all">All classes</option>
               <option value="yoga">Yoga</option>
               <option value="pilates">Pilates</option>
-            </select>
+            </NativeSelect>
           </div>
 
           <ul class="class-list">
@@ -139,7 +150,7 @@ function cancelNote(b: MyBooking): string {
               <div class="class-info">
                 <div class="class-name cluster">
                   <h3>{c.className}</h3>
-                  <span class={["pill", c.kind === "yoga" ? "is-accent" : "is-info"]}>{c.kind === "yoga" ? "Yoga" : "Pilates"}</span>
+                  <Badge variant={c.kind === "yoga" ? "accent" : "info"}>{c.kind === "yoga" ? "Yoga" : "Pilates"}</Badge>
                 </div>
                 <p class="class-meta">{c.instructorName} · {c.room} · until {formatTime(endsAt(c))}</p>
 
@@ -157,57 +168,58 @@ function cancelNote(b: MyBooking): string {
               </div>
 
               <div class="class-action">
-                <span e:if={c.cancelledAt} class="pill is-danger">Cancelled by the studio</span>
+                <Badge e:if={c.cancelledAt} variant="danger">Cancelled by the studio</Badge>
 
                 <div e:elseif={mineFor(mine, c.id) && ui.confirming === c.id} class="stack is-xs" style={{ "align-items": "flex-end" }}>
                   <span class="note">{cancelNote(mineFor(mine, c.id)!)}</span>
                   <div class="confirm-row row">
-                    <button class="is-ghost is-sm" onclick={() => ui.confirming = ""}>Keep it</button>
-                    <button class="is-danger is-sm"
+                    <Button variant="ghost" size="sm" onclick={() => ui.confirming = ""}>Keep it</Button>
+                    <Button variant="danger" size="sm"
                             disabled={ui.busy === c.id}
                             onclick={() => onCancelConfirm(ui, mineFor(mine, c.id)!)}>
                       {mineFor(mine, c.id)!.status === "waitlisted" ? "Leave waitlist" : "Cancel class"}
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
                 <div e:elseif={mineFor(mine, c.id)?.status === "booked"} class="stack is-xs" style={{ "align-items": "flex-end" }}>
                   <span class="status">{mineFor(mine, c.id)!.checkedInAt ? "Checked in" : "You're booked"}</span>
-                  <button e:if={+c.startsAt > Date.now()} class="is-ghost is-sm" onclick={() => ui.confirming = c.id}>Cancel</button>
+                  <Button e:if={+c.startsAt > Date.now()} variant="ghost" size="sm" onclick={() => ui.confirming = c.id}>Cancel</Button>
                 </div>
 
                 <div e:elseif={mineFor(mine, c.id)?.status === "waitlisted"} class="stack is-xs" style={{ "align-items": "flex-end" }}>
                   <span class="status">Waitlist #{mineFor(mine, c.id)!.waitlistPosition}</span>
-                  <button class="is-ghost is-sm" onclick={() => ui.confirming = c.id}>Leave waitlist</button>
+                  <Button variant="ghost" size="sm" onclick={() => ui.confirming = c.id}>Leave waitlist</Button>
                 </div>
 
                 <span e:elseif={+c.startsAt <= Date.now()} class="note">{+endsAt(c) <= Date.now() ? "Finished" : "In progress"}</span>
 
-                <button e:elseif={spotsLeft(c) === 0}
-                        class="is-sm"
+                <Button e:elseif={spotsLeft(c) === 0}
+                        size="sm"
                         disabled={ui.busy === c.id}
                         onclick={() => onBookClick(ui, c)}>
                   Join waitlist
-                </button>
+                </Button>
 
-                <button e:else
-                        class="is-primary is-sm"
+                <Button e:else
+                        variant="primary"
+                        size="sm"
                         disabled={ui.busy === c.id}
                         onclick={() => onBookClick(ui, c)}>
                   Book
-                </button>
+                </Button>
               </div>
             </li>
           </ul>
 
-          <div e:if={classesOn(schedule, ui.day, ui.kind).length === 0} class="card empty-day">
-            No {ui.kind === "all" ? "" : ui.kind + " "}classes on this day. Try another day.
-          </div>
+          <Empty e:if={classesOn(schedule, ui.day, ui.kind).length === 0} variant="outline"
+                 title={`No ${ui.kind === "all" ? "" : ui.kind + " "}classes on this day`}
+                 description="Try another day." />
         </section>
 
         <aside class="schedule-side stack">
-          <div class="card">
-            <div class="card-body stack is-sm">
+          <Card>
+            <CardContent class="stack is-sm">
               <p class="eyebrow">Your plan</p>
               <div e:if={me.at(0)?.membershipStatus === "active" || me.at(0)?.membershipStatus === "trialing" || me.at(0)?.membershipStatus === "past_due"} class="stack is-xs">
                 <span class="plan-number">Unlimited</span>
@@ -220,15 +232,12 @@ function cancelNote(b: MyBooking): string {
                 <span class="plan-number">{me.at(0)?.credits ?? 0}</span>
                 <p class="plan-label">{me.at(0)?.credits === 1 ? "class credit left" : "class credits left"}</p>
               </div>
-              <a class="button is-sm" href="/account#buy">Buy classes</a>
-            </div>
-          </div>
+              <Button size="sm" block href="/account#buy">Buy classes</Button>
+            </CardContent>
+          </Card>
 
-          <div class="card">
-            <div class="card-head">
-              <h2>Up next</h2>
-            </div>
-            <div class="card-body">
+          <Card title="Up next" level={2}>
+            <CardContent>
               <ul e:if={upNext(mine).length > 0} class="up-next">
                 <li e:for={b of upNext(mine)}>
                   <strong>{b.className}</strong>
@@ -238,8 +247,8 @@ function cancelNote(b: MyBooking): string {
                 </li>
               </ul>
               <p e:else class="plan-label">Nothing booked yet. Pick a class to get started.</p>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </aside>
       </div>
     </Layout>
