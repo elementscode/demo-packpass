@@ -128,6 +128,14 @@
     font-size: var(--text-xl);
   }
 
+  .plan-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .plan-summary .stat:first-child {
+    grid-column: 1 / -1;
+  }
+
   .booking-list li {
     flex-direction: column;
     align-items: flex-start;
