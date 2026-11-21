@@ -1,4 +1,4 @@
-import { App, getEnv } from "@elements/app";
+import { App, env } from "@elements/app";
 import config from "#config";
 import schedule from "#app/pages/schedule";
 import account from "#app/pages/account";
@@ -16,7 +16,7 @@ import unhandled from "#app/pages/errors/unhandled";
 import { SendClassRemindersJob } from "#app/jobs/send-class-reminders";
 import { stripeConfigured } from "#app/shared/stripe";
 
-if (getEnv() === "production" && !stripeConfigured()) {
+if (env() === "production" && !stripeConfigured()) {
   throw new Error("STRIPE_SECRET_KEY is required in production.");
 }
 
