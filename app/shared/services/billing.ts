@@ -1,4 +1,4 @@
-import { session, sql, ValidationError } from "@elements/app";
+import { session, ValidationError, db } from "@elements/app";
 import { stripe, testCheckout } from "#app/shared/stripe";
 import { startPackCheckout, startMembershipCheckout, syncSubscription } from "#app/shared/checkout";
 import { findPack } from "#app/shared/studio";
@@ -6,7 +6,7 @@ import { findPack } from "#app/shared/studio";
 function buyer(): { id: string; email: string } {
   let userId = session.getOrThrow("userId");
 
-  return sql<{ id: string; email: string }>(`select id, email from users where id = ${userId}`).firstOrThrow();
+  return db.query<{ id: string; email: string }>`select id, email from users where id = ${userId}`.firstOrThrow();
 }
 
 /** @rpc */
@@ -19,9 +19,9 @@ export async function buyPack(packId: string): Promise<string> {
 }
 
 export function hasMembership(userId: string): boolean {
-  return !sql(`
+  return !db.query`
     select 1 from memberships where userId = ${userId} and status in ('active', 'trialing', 'past_due')
-  `).empty();
+  `.empty();
 }
 
 /** @rpc */
@@ -37,9 +37,9 @@ export async function startMembership(): Promise<string> {
 
 async function setCancelAtPeriodEnd(cancel: boolean) {
   let userId = session.getOrThrow("userId");
-  let row = sql<{ stripeSubscriptionId: string | null }>(`
+  let row = db.query<{ stripeSubscriptionId: string | null }>`
     select stripeSubscriptionId from memberships where userId = ${userId}
-  `).first();
+  `.first();
 
   if (!row?.stripeSubscriptionId) {
     throw new ValidationError("Your membership is managed by the studio. Ask at the front desk.");
@@ -48,7 +48,7 @@ async function setCancelAtPeriodEnd(cancel: boolean) {
   // A membership taken through the test checkout has no Stripe subscription
   // behind it, so its row is the whole record.
   if (testCheckout() || row.stripeSubscriptionId.startsWith("test_")) {
-    sql(`update memberships set cancelAtPeriodEnd = ${cancel} where userId = ${userId}`);
+    db.query`update memberships set cancelAtPeriodEnd = ${cancel} where userId = ${userId}`;
     return;
   }
 

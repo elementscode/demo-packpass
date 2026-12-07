@@ -77,7 +77,7 @@ function readOnly(): never {
 
 export let schedule: LiveTable<ScheduleClass> = new LiveTable<ScheduleClass>({
   table: "class_sessions",
-  select: (_, w) => sql<ScheduleClass>(`
+  select: () => sql`
     select s.id, s.startsAt, s.durationMinutes, s.capacity, s.room, s.cancelledAt,
            s.classTypeId, t.name as className, t.kind,
            s.instructorId, i.name as instructorName,
@@ -86,9 +86,8 @@ export let schedule: LiveTable<ScheduleClass> = new LiveTable<ScheduleClass>({
       from classSessions s
       join classTypes t on t.id = s.classTypeId
       join instructors i on i.id = s.instructorId
-     where s.startsAt >= now() - interval '1 day' and ${w.keyset("s")}
-     order by ${w.order("s")} ${w.page()}
-  `),
+     where s.startsAt >= now() - interval '1 day'
+  `,
   insert: readOnly,
   update: readOnly,
   delete: readOnly,
@@ -96,7 +95,7 @@ export let schedule: LiveTable<ScheduleClass> = new LiveTable<ScheduleClass>({
 
 export let myBookings: LiveTable<MyBooking> = new LiveTable<MyBooking>({
   table: "bookings",
-  select: ({ userId }, w) => sql<MyBooking>(`
+  select: ({ userId }) => sql`
     select b.id, b.userId, b.sessionId, b.status, b.usedCredit, b.checkedInAt, b.cancelledAt,
            s.startsAt, s.durationMinutes, t.name as className, t.kind, i.name as instructorName, s.room,
            s.cancelledAt is not null as classCancelled,
@@ -109,9 +108,8 @@ export let myBookings: LiveTable<MyBooking> = new LiveTable<MyBooking>({
       join classSessions s on s.id = b.sessionId
       join classTypes t on t.id = s.classTypeId
       join instructors i on i.id = s.instructorId
-     where b.userId = ${userId} and ${w.keyset("b")}
-     order by ${w.order("b")} ${w.page()}
-  `),
+     where b.userId = ${userId}
+  `,
   insert: readOnly,
   update: readOnly,
   delete: readOnly,
@@ -119,15 +117,14 @@ export let myBookings: LiveTable<MyBooking> = new LiveTable<MyBooking>({
 
 export let roster: LiveTable<RosterEntry> = new LiveTable<RosterEntry>({
   table: "bookings",
-  select: ({ sessionId }, w) => sql<RosterEntry>(`
+  select: ({ sessionId }) => sql`
     select b.id, b.sessionId, b.userId, b.status, b.checkedInAt, b.waitlistedAt, b.cancelledAt, b.createdAt,
            u.name as memberName, u.email as memberEmail, u.credits,
            exists (select 1 from memberships m where m.userId = u.id and m.status in ('active', 'trialing', 'past_due')) as unlimited
       from bookings b
       join users u on u.id = b.userId
-     where b.sessionId = ${sessionId} and ${w.keyset("b")}
-     order by ${w.order("b")} ${w.page()}
-  `),
+     where b.sessionId = ${sessionId}
+  `,
   insert: readOnly,
   update: readOnly,
   delete: readOnly,
@@ -135,7 +132,7 @@ export let roster: LiveTable<RosterEntry> = new LiveTable<RosterEntry>({
 
 export let members: LiveTable<Member> = new LiveTable<Member>({
   table: "users",
-  select: (p, w) => sql<Member>(`
+  select: (p) => sql`
     select u.id, u.email, u.name, u.role, u.credits, u.createdAt,
            m.status as membershipStatus, m.currentPeriodEnd as membershipEnds,
            coalesce(m.cancelAtPeriodEnd, false) as cancelAtPeriodEnd,
@@ -146,9 +143,8 @@ export let members: LiveTable<Member> = new LiveTable<Member>({
              where b.userId = u.id and b.checkedInAt is not null) as attended
       from users u
       left join memberships m on m.userId = u.id
-     where (${p.id ?? null}::uuid is null or u.id = ${p.id ?? null}::uuid) and ${w.keyset("u")}
-     order by ${w.order("u")} ${w.page()}
-  `),
+     where (${p.id ?? null}::uuid is null or u.id = ${p.id ?? null}::uuid)
+  `,
   insert: readOnly,
   update: readOnly,
   delete: readOnly,

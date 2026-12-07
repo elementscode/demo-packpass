@@ -1,4 +1,4 @@
-import { Job, sql, tx } from "@elements/app";
+import { Job, db } from "@elements/app";
 import { EmailBookingJob } from "#app/jobs/email-booking";
 import { REMINDER_HOURS } from "#app/shared/studio";
 
@@ -11,8 +11,8 @@ export class SendClassRemindersJob extends Job {
   static maxAttempts = 3;
 
   run() {
-    tx(() => {
-      let due = sql<{ id: string }>(`
+    db.tx(() => {
+      let due = db.query<{ id: string }>`
         update bookings b
            set reminderSentAt = now()
           from classSessions s
@@ -23,7 +23,7 @@ export class SendClassRemindersJob extends Job {
            and s.startsAt > now()
            and s.startsAt <= now() + make_interval(hours => ${REMINDER_HOURS})
         returning b.id
-      `).all();
+      `.all();
 
       for (let row of due) {
         new EmailBookingJob({ bookingId: row.id, kind: "reminder" }).schedule({ idempotencyKey: `reminder:${row.id}` });

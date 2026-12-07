@@ -1,4 +1,4 @@
-import { Job, email, sql } from "@elements/app";
+import { Job, email, db } from "@elements/app";
 import ClassReminderEmail from "#app/emails/class-reminder";
 import WaitlistBookedEmail from "#app/emails/waitlist-booked";
 import { formatWhen } from "#app/shared/studio";
@@ -29,7 +29,7 @@ export class EmailBookingJob extends Job<EmailBookingJobFields> {
   static maxAttempts = 5;
 
   run() {
-    let b = sql<BookingDetails>(`
+    let b = db.query<BookingDetails>`
       select u.email, u.name, b.status, b.usedCredit, t.name as className, s.startsAt,
              i.name as instructorName, s.room, s.cancelledAt is not null as cancelled
         from bookings b
@@ -38,7 +38,7 @@ export class EmailBookingJob extends Job<EmailBookingJobFields> {
         join classTypes t on t.id = s.classTypeId
         join instructors i on i.id = s.instructorId
        where b.id = ${this.fields.bookingId}
-    `).first();
+    `.first();
 
     if (!b || b.status !== "booked" || b.cancelled) {
       return;

@@ -1,4 +1,4 @@
-import { test, equal, sql } from "@elements/app";
+import { test, equal, db } from "@elements/app";
 import { grantPack, saveMembership } from "#app/shared/checkout";
 import { makeUser, creditsOf, unique } from "#app/shared/fixtures";
 
@@ -21,15 +21,15 @@ test("checkout", () => {
 
   test("a subscription replaces a comp membership and later syncs by id", () => {
     let user = makeUser();
-    sql(`insert into memberships (userId, status) values (${user}, 'canceled')`);
+    db.query`insert into memberships (userId, status) values (${user}, 'canceled')`;
     let sub = unique("sub_1");
 
     saveMembership({ userId: user, stripeSubscriptionId: sub, stripeCustomerId: "cus_1", status: "active", currentPeriodEnd: new Date(Date.now() + 86_400_000), cancelAtPeriodEnd: false });
     saveMembership({ stripeSubscriptionId: sub, stripeCustomerId: "cus_1", status: "active", currentPeriodEnd: null, cancelAtPeriodEnd: true });
 
-    let row = sql<{ status: string; cancelAtPeriodEnd: boolean; stripeSubscriptionId: string }>(`
+    let row = db.query<{ status: string; cancelAtPeriodEnd: boolean; stripeSubscriptionId: string }>`
       select status, cancelAtPeriodEnd, stripeSubscriptionId from memberships where userId = ${user}
-    `).firstOrThrow();
+    `.firstOrThrow();
 
     equal(row, { status: "active", cancelAtPeriodEnd: true, stripeSubscriptionId: sub });
   });

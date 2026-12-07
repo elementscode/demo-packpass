@@ -1,4 +1,4 @@
-import { Request, Response, redirect, session, sql } from "@elements/app";
+import { Request, Response, redirect, session, db } from "@elements/app";
 import html, { DemoLogin } from "./template";
 
 export default function route(req: Request, res: Response) {
@@ -8,7 +8,7 @@ export default function route(req: Request, res: Response) {
   }
 
   // The seeded accounts, so a visitor can sign in without signing up.
-  let demoLogins = sql<DemoLogin>(`
+  let demoLogins = db.query<DemoLogin>`
     select u.id, u.name, u.email, u.role,
            case when u.role = 'staff' then 'Front desk and admin'
                 when m.id is not null and m.cancelAtPeriodEnd then 'Unlimited, cancelling'
@@ -19,7 +19,7 @@ export default function route(req: Request, res: Response) {
       left join memberships m on m.userId = u.id
      where u.email like '%@packpass.test'
      order by u.role desc, u.name
-  `).all();
+  `.all();
 
   return new html({ demoLogins });
 }

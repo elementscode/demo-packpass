@@ -1,4 +1,4 @@
-import { test, assert, equal, sql, ValidationError } from "@elements/app";
+import { test, assert, equal, ValidationError, db } from "@elements/app";
 import { bookClassFor, cancelBookingFor, hasUnlimited } from "#app/shared/services/booking";
 import { makeUser, makeUnlimited, makeClass, creditsOf, statusOf, bookingId } from "#app/shared/fixtures";
 
@@ -150,10 +150,10 @@ test("cancelling", () => {
     equal(creditsOf(firstInLine), 1);
     equal(statusOf(cls, secondInLine), "waitlisted");
 
-    let emails = sql<{ n: number }>(`
+    let emails = db.query<{ n: number }>`
       select count(*)::int as n from elements.jobs
        where fields->>'bookingId' = ${bookingId(cls, firstInLine)} and fields->>'kind' = 'promoted'
-    `).firstOrThrow().n;
+    `.firstOrThrow().n;
 
     equal(emails, 1, "one promotion email is queued");
   });
@@ -167,7 +167,7 @@ test("cancelling", () => {
     bookClassFor(booked, cls);
     bookClassFor(broke, cls);
     bookClassFor(next, cls);
-    sql(`update users set credits = 0 where id = ${broke}`);
+    db.query`update users set credits = 0 where id = ${broke}`;
 
     cancelBookingFor(booked, bookingId(cls, booked));
 

@@ -1,4 +1,4 @@
-import { sql, tx, session, NotFoundError, ValidationError } from "@elements/app";
+import { session, NotFoundError, ValidationError, db } from "@elements/app";
 import { EmailBookingJob } from "#app/jobs/email-booking";
 import { CANCEL_WINDOW_HOURS } from "#app/shared/studio";
 import { requireStaff } from "#app/shared/services/auth";
@@ -24,12 +24,12 @@ export interface CancelResult {
  * set to cancel covers classes up to the end of the period already paid for.
  */
 export function hasUnlimited(userId: string, at: Date): boolean {
-  return !sql(`
+  return !db.query`
     select 1 from memberships
      where userId = ${userId}
        and status in ('active', 'trialing', 'past_due')
        and (not cancelAtPeriodEnd or currentPeriodEnd is null or currentPeriodEnd > ${at})
-  `).empty();
+  `.empty();
 }
 
 /**
@@ -37,9 +37,9 @@ export function hasUnlimited(userId: string, at: Date): boolean {
  * first, so two members can never both take the last spot.
  */
 function lockClass(sessionId: string): LockedClass {
-  let cls = sql<LockedClass>(`
+  let cls = db.query<LockedClass>`
     select id, startsAt, capacity, cancelledAt from classSessions where id = ${sessionId} for update
-  `).first();
+  `.first();
 
   if (!cls) {
     throw new NotFoundError("That class no longer exists.");
@@ -49,24 +49,24 @@ function lockClass(sessionId: string): LockedClass {
 }
 
 function bookedCount(sessionId: string): number {
-  return sql<{ n: number }>(`
+  return db.query<{ n: number }>`
     select count(*)::int as n from bookings where sessionId = ${sessionId} and status = 'booked'
-  `).firstOrThrow().n;
+  `.firstOrThrow().n;
 }
 
 function takeCredit(userId: string): boolean {
-  return !sql(`
+  return !db.query`
     update users set credits = credits - 1 where id = ${userId} and credits > 0 returning id
-  `).empty();
+  `.empty();
 }
 
 function returnCredit(userId: string) {
-  sql(`update users set credits = credits + 1 where id = ${userId}`);
+  db.query`update users set credits = credits + 1 where id = ${userId}`;
 }
 
 /** Books the member into a class, or onto its waitlist when it is full. */
 export function bookClassFor(userId: string, sessionId: string, now: Date = new Date()): BookResult {
-  return tx(() => {
+  return db.tx(() => {
     let cls = lockClass(sessionId);
 
     if (cls.cancelledAt) {
@@ -77,9 +77,9 @@ export function bookClassFor(userId: string, sessionId: string, now: Date = new 
       throw new ValidationError("This class has already started.");
     }
 
-    let existing = sql<{ status: string }>(`
+    let existing = db.query<{ status: string }>`
       select status from bookings where sessionId = ${sessionId} and userId = ${userId} and status <> 'cancelled'
-    `).first();
+    `.first();
 
     if (existing) {
       throw new ValidationError(existing.status === "booked" ? "You're already booked." : "You're already on the waitlist.");
@@ -92,10 +92,10 @@ export function bookClassFor(userId: string, sessionId: string, now: Date = new 
         throw new ValidationError("You're out of class credits. Buy a pack or go unlimited to book.");
       }
 
-      sql(`
+      db.query`
         insert into bookings (sessionId, userId, status, usedCredit)
              values (${sessionId}, ${userId}, 'booked', ${!unlimited})
-      `);
+      `;
 
       return { status: "booked", usedCredit: !unlimited };
     }
@@ -103,17 +103,17 @@ export function bookClassFor(userId: string, sessionId: string, now: Date = new 
     // The credit is taken when a spot opens, not now, but a member needs one
     // to be worth holding a place for.
     if (!unlimited) {
-      let credits = sql<{ credits: number }>(`select credits from users where id = ${userId}`).firstOrThrow().credits;
+      let credits = db.query<{ credits: number }>`select credits from users where id = ${userId}`.firstOrThrow().credits;
 
       if (credits < 1) {
         throw new ValidationError("You need a class credit to join the waitlist.");
       }
     }
 
-    sql(`
+    db.query`
       insert into bookings (sessionId, userId, status, waitlistedAt)
            values (${sessionId}, ${userId}, 'waitlisted', clock_timestamp())
-    `);
+    `;
 
     return { status: "waitlisted", usedCredit: false };
   });
@@ -136,13 +136,13 @@ export function promoteWaitlist(sessionId: string, now: Date = new Date()): stri
   let open = cls.capacity - bookedCount(sessionId);
 
   while (open > 0) {
-    let next = sql<{ id: string; userId: string }>(`
+    let next = db.query<{ id: string; userId: string }>`
       select id, userId from bookings
        where sessionId = ${sessionId} and status = 'waitlisted'
        order by waitlistedAt, id
        limit 1
          for update
-    `).first();
+    `.first();
 
     if (!next) {
       break;
@@ -151,14 +151,14 @@ export function promoteWaitlist(sessionId: string, now: Date = new Date()): stri
     let unlimited = hasUnlimited(next.userId, cls.startsAt);
 
     if (!unlimited && !takeCredit(next.userId)) {
-      sql(`update bookings set status = 'cancelled', cancelledAt = now() where id = ${next.id}`);
+      db.query`update bookings set status = 'cancelled', cancelledAt = now() where id = ${next.id}`;
       continue;
     }
 
-    sql(`
+    db.query`
       update bookings set status = 'booked', usedCredit = ${!unlimited}, promotedAt = now()
        where id = ${next.id}
-    `);
+    `;
 
     new EmailBookingJob({ bookingId: next.id, kind: "promoted" }).schedule();
     promoted.push(next.id);
@@ -174,8 +174,8 @@ export function promoteWaitlist(sessionId: string, now: Date = new Date()): stri
  * first member on the waitlist.
  */
 export function cancelBookingFor(userId: string | null, bookingId: string, now: Date = new Date(), refund?: boolean): CancelResult {
-  return tx(() => {
-    let found = sql<{ sessionId: string }>(`select sessionId from bookings where id = ${bookingId}`).first();
+  return db.tx(() => {
+    let found = db.query<{ sessionId: string }>`select sessionId from bookings where id = ${bookingId}`.first();
 
     if (!found) {
       throw new NotFoundError("Booking not found.");
@@ -183,9 +183,9 @@ export function cancelBookingFor(userId: string | null, bookingId: string, now: 
 
     let cls = lockClass(found.sessionId);
 
-    let b = sql<{ id: string; userId: string; status: string; usedCredit: boolean }>(`
+    let b = db.query<{ id: string; userId: string; status: string; usedCredit: boolean }>`
       select id, userId, status, usedCredit from bookings where id = ${bookingId} for update
-    `).firstOrThrow();
+    `.firstOrThrow();
 
     if (userId && b.userId !== userId) {
       throw new NotFoundError("Booking not found.");
@@ -202,7 +202,7 @@ export function cancelBookingFor(userId: string | null, bookingId: string, now: 
     let early = +cls.startsAt - +now >= CANCEL_WINDOW_HOURS * 3_600_000;
     let refunded = b.status === "booked" && b.usedCredit && (refund ?? early);
 
-    sql(`update bookings set status = 'cancelled', cancelledAt = now() where id = ${bookingId}`);
+    db.query`update bookings set status = 'cancelled', cancelledAt = now() where id = ${bookingId}`;
 
     if (refunded) {
       returnCredit(b.userId);
@@ -230,10 +230,10 @@ export function cancelBooking(bookingId: string): CancelResult {
 export function checkIn(bookingId: string, present: boolean) {
   requireStaff();
 
-  sql(`
+  db.query`
     update bookings set checkedInAt = ${present ? new Date() : null}
      where id = ${bookingId} and status = 'booked'
-  `);
+  `;
 }
 
 /** @rpc */

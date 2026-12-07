@@ -1,4 +1,4 @@
-import { sql, session, AuthError, ForbiddenError, redirect } from "@elements/app";
+import { session, AuthError, ForbiddenError, redirect, db } from "@elements/app";
 
 export const MIN_PASSWORD = 8;
 
@@ -24,11 +24,11 @@ export function signin(email: string, password: string): "member" | "staff" {
     throw new AuthError("Enter your email and password.");
   }
 
-  let user = sql<SigninUser>(`
+  let user = db.query<SigninUser>`
     select id, name, role from users
      where email = ${address}
        and passwordHash = crypt(${password}, passwordHash)
-  `).first();
+  `.first();
 
   if (!user) {
     throw new AuthError("That email and password don't match.");
@@ -56,15 +56,15 @@ export function signup(name: string, email: string, password: string) {
     throw new AuthError(`Passwords are at least ${MIN_PASSWORD} characters.`);
   }
 
-  if (!sql(`select 1 from users where email = ${address}`).empty()) {
+  if (!db.query`select 1 from users where email = ${address}`.empty()) {
     throw new AuthError("That email is already registered. Sign in instead.");
   }
 
-  let user = sql<{ id: string }>(`
+  let user = db.query<{ id: string }>`
     insert into users (email, name, passwordHash)
          values (${address}, ${fullName}, crypt(${password}, genSalt('bf', 12)))
       returning id
-  `).firstOrThrow();
+  `.firstOrThrow();
 
   session.login({ userId: user.id, userName: fullName, role: "member" });
 }
@@ -89,7 +89,7 @@ export function requireMember(): string | undefined {
 }
 
 export function isStaff(userId: string): boolean {
-  return !sql(`select 1 from users where id = ${userId} and role = 'staff'`).empty();
+  return !db.query`select 1 from users where id = ${userId} and role = 'staff'`.empty();
 }
 
 export function requireStaff(): string {

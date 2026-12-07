@@ -1,4 +1,4 @@
-import { test, equal, assert, session, sql, ValidationError } from "@elements/app";
+import { test, equal, assert, session, ValidationError, db } from "@elements/app";
 import { buyPack, startMembership, cancelMembership } from "#app/shared/services/billing";
 import { members } from "#app/shared/services/live";
 import { makeUser, creditsOf } from "#app/shared/fixtures";
@@ -32,9 +32,9 @@ test("checkout-test", () => {
     equal(payTestCheckout("pack5"), "/account?paid=pack5");
     equal(creditsOf(user), 7);
 
-    let paid = sql<{ product: string; amountTotal: number; credits: number }>(`
+    let paid = db.query<{ product: string; amountTotal: number; credits: number }>`
       select product, amountTotal, credits from payments where userId = ${user}
-    `).all();
+    `.all();
 
     equal(paid, [{ product: "pack5", amountTotal: 10500, credits: 5 }]);
     equal(members.view({ id: user }).at(0)!.credits, 7, "the live member row shows the new credits");
@@ -57,7 +57,7 @@ test("checkout-test", () => {
 
     await cancelMembership();
 
-    let row = sql<{ cancelAtPeriodEnd: boolean }>(`select cancelAtPeriodEnd from memberships where userId = ${user}`).firstOrThrow();
+    let row = db.query<{ cancelAtPeriodEnd: boolean }>`select cancelAtPeriodEnd from memberships where userId = ${user}`.firstOrThrow();
     equal(row.cancelAtPeriodEnd, true);
   });
 

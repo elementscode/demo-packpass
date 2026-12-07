@@ -1,4 +1,4 @@
-import { sql, tx, ValidationError, NotFoundError } from "@elements/app";
+import { ValidationError, NotFoundError, db } from "@elements/app";
 import { requireStaff } from "#app/shared/services/auth";
 import { promoteWaitlist } from "#app/shared/services/booking";
 import { STUDIO_TZ } from "#app/shared/studio";
@@ -35,14 +35,14 @@ export function addClassAs(c: NewClass): string {
     throw new ValidationError("Capacity must be at least 1.");
   }
 
-  return sql<{ id: string }>(`
+  return db.query<{ id: string }>`
     insert into classSessions (classTypeId, instructorId, startsAt, durationMinutes, capacity, room)
          select t.id, ${c.instructorId}, (${c.date + " " + c.time}::timestamp at time zone ${STUDIO_TZ}),
                 t.durationMinutes, ${c.capacity}, ${c.room.trim() || "Studio A"}
            from classTypes t
           where t.id = ${c.classTypeId}
       returning id
-  `).firstOrThrow("Class type not found.").id;
+  `.firstOrThrow("Class type not found.").id;
 }
 
 /**
@@ -54,21 +54,21 @@ export function updateClassAs(sessionId: string, changes: ClassChanges): string[
     throw new ValidationError("Capacity must be at least 1.");
   }
 
-  return tx(() => {
-    let booked = sql<{ n: number }>(`
+  return db.tx(() => {
+    let booked = db.query<{ n: number }>`
       select count(*)::int as n from bookings where sessionId = ${sessionId} and status = 'booked'
-    `).firstOrThrow().n;
+    `.firstOrThrow().n;
 
     if (changes.capacity < booked) {
       throw new ValidationError(`${booked} members are booked, so capacity can't go below ${booked}.`);
     }
 
-    let updated = sql(`
+    let updated = db.query`
       update classSessions
          set instructorId = ${changes.instructorId}, capacity = ${changes.capacity}, room = ${changes.room.trim() || "Studio A"}
        where id = ${sessionId}
       returning id
-    `);
+    `;
 
     if (updated.empty()) {
       throw new NotFoundError("Class not found.");
@@ -83,30 +83,30 @@ export function updateClassAs(sessionId: string, changes: ClassChanges): string[
  * cancelled, and every credit spent on it goes back.
  */
 export function cancelClassAs(sessionId: string): number {
-  return tx(() => {
-    let updated = sql(`
+  return db.tx(() => {
+    let updated = db.query`
       update classSessions set cancelledAt = now() where id = ${sessionId} and cancelledAt is null returning id
-    `);
+    `;
 
     if (updated.empty()) {
       return 0;
     }
 
-    let live = sql<{ userId: string; refund: boolean }>(`
+    let live = db.query<{ userId: string; refund: boolean }>`
       select userId, usedCredit and status = 'booked' as refund
         from bookings
        where sessionId = ${sessionId} and status <> 'cancelled'
          for update
-    `).all();
+    `.all();
 
-    sql(`
+    db.query`
       update bookings set status = 'cancelled', cancelledAt = now()
        where sessionId = ${sessionId} and status <> 'cancelled'
-    `);
+    `;
 
     for (let r of live) {
       if (r.refund) {
-        sql(`update users set credits = credits + 1 where id = ${r.userId}`);
+        db.query`update users set credits = credits + 1 where id = ${r.userId}`;
       }
     }
 
@@ -119,9 +119,9 @@ export function adjustCreditsAs(userId: string, delta: number): number {
     throw new ValidationError("Adjust by a whole number of credits.");
   }
 
-  let row = sql<{ credits: number }>(`
+  let row = db.query<{ credits: number }>`
     update users set credits = greatest(0, credits + ${delta}) where id = ${userId} returning credits
-  `).first();
+  `.first();
 
   if (!row) {
     throw new NotFoundError("Member not found.");
@@ -136,26 +136,26 @@ export function adjustCreditsAs(userId: string, delta: number): number {
  * the Stripe dashboard.
  */
 export function setCompMembershipAs(userId: string, on: boolean) {
-  let current = sql<{ stripeSubscriptionId: string | null; status: string }>(`
+  let current = db.query<{ stripeSubscriptionId: string | null; status: string }>`
     select stripeSubscriptionId, status from memberships where userId = ${userId}
-  `).first();
+  `.first();
 
   if (current?.stripeSubscriptionId && current.status !== "canceled") {
     throw new ValidationError("This membership is billed through Stripe. The member can cancel it from their account.");
   }
 
   if (on) {
-    sql(`
+    db.query`
       insert into memberships (userId, status, currentPeriodEnd, cancelAtPeriodEnd)
            values (${userId}, 'active', now() + interval '30 days', false)
       on conflict (userId) do update set
         stripeSubscriptionId = null, stripeCustomerId = null, status = 'active',
         currentPeriodEnd = now() + interval '30 days', cancelAtPeriodEnd = false
-    `);
+    `;
     return;
   }
 
-  sql(`update memberships set status = 'canceled', cancelAtPeriodEnd = false where userId = ${userId}`);
+  db.query`update memberships set status = 'canceled', cancelAtPeriodEnd = false where userId = ${userId}`;
 }
 
 /** @rpc */

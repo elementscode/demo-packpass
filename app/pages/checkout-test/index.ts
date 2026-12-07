@@ -1,4 +1,4 @@
-import { NotFoundError, Request, Response, sql } from "@elements/app";
+import { NotFoundError, Request, Response, db } from "@elements/app";
 import { requireMember } from "#app/shared/services/auth";
 import { testCheckout } from "#app/shared/stripe";
 import { testLine } from "./services";
@@ -21,7 +21,7 @@ export default function route(req: Request, res: Response) {
     throw new NotFoundError();
   }
 
-  let email = sql<{ email: string }>(`select email from users where id = ${userId}`).firstOrThrow().email;
+  let email = db.query<{ email: string }>`select email from users where id = ${userId}`.firstOrThrow().email;
 
   return new html({ line, email });
 }

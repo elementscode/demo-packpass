@@ -1,26 +1,26 @@
-import { test, assert, equal, sql, ValidationError } from "@elements/app";
+import { test, assert, equal, ValidationError, db } from "@elements/app";
 import { bookClassFor } from "#app/shared/services/booking";
 import { addClassAs, updateClassAs, cancelClassAs, adjustCreditsAs, setCompMembershipAs } from "#app/shared/services/studio";
 import { makeUser, makeClass, creditsOf, statusOf } from "#app/shared/fixtures";
 
 test("studio", () => {
   test("adding a class reads the time in the studio's zone", () => {
-    let t = sql<{ id: string }>(`insert into classTypes (name, kind, durationMinutes) values ('Slow Flow', 'yoga', 45) returning id`).firstOrThrow().id;
-    let i = sql<{ id: string }>(`insert into instructors (name) values ('Kai') returning id`).firstOrThrow().id;
+    let t = db.query<{ id: string }>`insert into classTypes (name, kind, durationMinutes) values ('Slow Flow', 'yoga', 45) returning id`.firstOrThrow().id;
+    let i = db.query<{ id: string }>`insert into instructors (name) values ('Kai') returning id`.firstOrThrow().id;
 
     let id = addClassAs({ classTypeId: t, instructorId: i, date: "2026-10-05", time: "18:30", capacity: 8, room: "" });
 
-    let row = sql<{ local: string; durationMinutes: number; room: string }>(`
+    let row = db.query<{ local: string; durationMinutes: number; room: string }>`
       select to_char(startsAt at time zone 'America/Los_Angeles', 'YYYY-MM-DD HH24:MI') as local, durationMinutes, room
         from classSessions where id = ${id}
-    `).firstOrThrow();
+    `.firstOrThrow();
 
     equal(row, { local: "2026-10-05 18:30", durationMinutes: 45, room: "Studio A" });
   });
 
   test("raising capacity books the waitlist in order", () => {
     let cls = makeClass({ capacity: 1 });
-    let i = sql<{ id: string }>(`select instructorId as id from classSessions where id = ${cls}`).firstOrThrow().id;
+    let i = db.query<{ id: string }>`select instructorId as id from classSessions where id = ${cls}`.firstOrThrow().id;
     bookClassFor(makeUser({ credits: 1 }), cls);
     let a = makeUser({ credits: 1 });
     let b = makeUser({ credits: 1 });
@@ -36,7 +36,7 @@ test("studio", () => {
 
   test("capacity cannot drop below the members booked", () => {
     let cls = makeClass({ capacity: 3 });
-    let i = sql<{ id: string }>(`select instructorId as id from classSessions where id = ${cls}`).firstOrThrow().id;
+    let i = db.query<{ id: string }>`select instructorId as id from classSessions where id = ${cls}`.firstOrThrow().id;
     bookClassFor(makeUser({ credits: 1 }), cls);
     bookClassFor(makeUser({ credits: 1 }), cls);
 
@@ -78,9 +78,9 @@ test("studio", () => {
     let user = makeUser();
 
     setCompMembershipAs(user, true);
-    equal(sql<{ status: string }>(`select status from memberships where userId = ${user}`).firstOrThrow().status, "active");
+    equal(db.query<{ status: string }>`select status from memberships where userId = ${user}`.firstOrThrow().status, "active");
 
     setCompMembershipAs(user, false);
-    equal(sql<{ status: string }>(`select status from memberships where userId = ${user}`).firstOrThrow().status, "canceled");
+    equal(db.query<{ status: string }>`select status from memberships where userId = ${user}`.firstOrThrow().status, "canceled");
   });
 });

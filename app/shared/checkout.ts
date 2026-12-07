@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { getAppUrl, sql, tx } from "@elements/app";
+import { getAppUrl, db } from "@elements/app";
 import { stripe, testCheckout } from "#app/shared/stripe";
 import { ensureWebhook } from "#app/shared/stripe-webhook";
 import { findPack, UNLIMITED } from "#app/shared/studio";
@@ -84,19 +84,19 @@ export function grantPack(stripeSessionId: string, userId: string, packId: strin
     return false;
   }
 
-  return tx(() => {
-    let inserted = sql(`
+  return db.tx(() => {
+    let inserted = db.query`
       insert into payments (stripeSessionId, userId, product, credits, amountTotal, currency)
            values (${stripeSessionId}, ${userId}, ${pack.id}, ${pack.credits}, ${amountTotal}, ${currency})
       on conflict (stripeSessionId) do nothing
         returning id
-    `);
+    `;
 
     if (inserted.empty()) {
       return false;
     }
 
-    sql(`update users set credits = credits + ${pack.credits} where id = ${userId}`);
+    db.query`update users set credits = credits + ${pack.credits} where id = ${userId}`;
 
     return true;
   });
@@ -118,15 +118,15 @@ export interface MembershipState {
  */
 export function saveMembership(m: MembershipState) {
   if (!m.userId) {
-    sql(`
+    db.query`
       update memberships
          set status = ${m.status}, currentPeriodEnd = ${m.currentPeriodEnd}, cancelAtPeriodEnd = ${m.cancelAtPeriodEnd}
        where stripeSubscriptionId = ${m.stripeSubscriptionId}
-    `);
+    `;
     return;
   }
 
-  sql(`
+  db.query`
     insert into memberships (userId, stripeSubscriptionId, stripeCustomerId, status, currentPeriodEnd, cancelAtPeriodEnd)
          values (${m.userId}, ${m.stripeSubscriptionId}, ${m.stripeCustomerId}, ${m.status}, ${m.currentPeriodEnd}, ${m.cancelAtPeriodEnd})
     on conflict (userId) do update set
@@ -135,7 +135,7 @@ export function saveMembership(m: MembershipState) {
       status = excluded.status,
       currentPeriodEnd = excluded.currentPeriodEnd,
       cancelAtPeriodEnd = excluded.cancelAtPeriodEnd
-  `);
+  `;
 }
 
 export async function syncSubscription(subscriptionId: string, userId?: string) {

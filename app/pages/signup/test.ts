@@ -1,4 +1,4 @@
-import { test, assert, equal, session, sql, AuthError } from "@elements/app";
+import { test, assert, equal, session, AuthError, db } from "@elements/app";
 import { signup } from "#app/shared/services/auth";
 import { unique } from "#app/shared/fixtures";
 
@@ -20,9 +20,9 @@ test("signup", () => {
     let email = unique("Ada@Example.com");
     signup("Ada Lovelace", email, "analytical");
 
-    let user = sql<{ email: string; role: string; credits: number }>(`
+    let user = db.query<{ email: string; role: string; credits: number }>`
       select email, role, credits from users where email = ${email.toLowerCase()}
-    `).firstOrThrow();
+    `.firstOrThrow();
 
     equal(user, { email: email.toLowerCase(), role: "member", credits: 0 });
     equal(session.get("role"), "member");

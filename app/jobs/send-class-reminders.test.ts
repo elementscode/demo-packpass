@@ -1,12 +1,12 @@
-import { test, equal, sql } from "@elements/app";
+import { test, equal, db } from "@elements/app";
 import { SendClassRemindersJob } from "#app/jobs/send-class-reminders";
 import { bookClassFor } from "#app/shared/services/booking";
 import { makeUser, makeClass, bookingId } from "#app/shared/fixtures";
 
 function reminderJobs(id: string): number {
-  return sql<{ n: number }>(`
+  return db.query<{ n: number }>`
     select count(*)::int as n from elements.jobs where fields->>'bookingId' = ${id} and fields->>'kind' = 'reminder'
-  `).firstOrThrow().n;
+  `.firstOrThrow().n;
 }
 
 test("class reminders", () => {
@@ -30,7 +30,7 @@ test("class reminders", () => {
     let user = makeUser({ credits: 1 });
     bookClassFor(user, soon);
     let id = bookingId(soon, user);
-    sql(`update bookings set status = 'cancelled' where id = ${id}`);
+    db.query`update bookings set status = 'cancelled' where id = ${id}`;
 
     let job = new SendClassRemindersJob();
     job.run();

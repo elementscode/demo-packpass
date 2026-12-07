@@ -1,4 +1,4 @@
-import { Request, Response, NotFoundError, sql } from "@elements/app";
+import { Request, Response, NotFoundError, db } from "@elements/app";
 import { requireStaff } from "#app/shared/services/auth";
 import { schedule, roster } from "#app/shared/services/live";
 import html from "./template";
@@ -10,7 +10,7 @@ export default function route(req: Request, res: Response) {
 
   let isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sessionId);
 
-  if (!isUuid || sql(`select 1 from classSessions where id = ${sessionId}`).empty()) {
+  if (!isUuid || db.query`select 1 from classSessions where id = ${sessionId}`.empty()) {
     throw new NotFoundError("That class is not on the schedule.");
   }
 

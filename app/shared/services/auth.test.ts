@@ -1,4 +1,4 @@
-import { test, assert, equal, session, sql, AuthError, ForbiddenError } from "@elements/app";
+import { test, assert, equal, session, AuthError, ForbiddenError, db } from "@elements/app";
 import { signin, requireStaff } from "#app/shared/services/auth";
 import { makeUser, unique } from "#app/shared/fixtures";
 
@@ -18,10 +18,10 @@ async function expectError(fn: () => unknown, kind: Function) {
 test("auth", () => {
   test("signs in with the right password, case-insensitive email", () => {
     let email = unique("ada@test.local");
-    sql(`
+    db.query`
       insert into users (email, name, passwordHash, role)
            values (${email}, 'Ada', crypt('correct horse', genSalt('bf', 4)), 'staff')
-    `);
+    `;
 
     equal(signin(`  ${email.toUpperCase()} `, "correct horse"), "staff");
     equal(session.get("userName"), "Ada");
@@ -29,7 +29,7 @@ test("auth", () => {
 
   test("rejects a wrong password", async () => {
     let email = unique("bo@test.local");
-    sql(`insert into users (email, name, passwordHash) values (${email}, 'Bo', crypt('right', genSalt('bf', 4)))`);
+    db.query`insert into users (email, name, passwordHash) values (${email}, 'Bo', crypt('right', genSalt('bf', 4)))`;
 
     await expectError(() => signin(email, "wrong"), AuthError);
   });
