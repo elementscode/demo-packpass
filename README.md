@@ -1,12 +1,10 @@
 ![Class packs, bookings and waitlists, built by Claude Code on Elements: the weekly schedule with spots left on each class, a full Reformer class with a waitlist, and the member's credits and upcoming classes.](https://elements.dev/demos/01a0f465-5b24-7e17-a800-9cc003b6eb36/poster?v=5b36ed54779e)
 
-# Class packs, bookings and waitlists, built by Claude Code on Elements
+# Build your own class booking app
 
-> PackPass is a full-stack app built with Claude Code on Elements.
+This repo is a finished class booking app, built by Claude Code on Elements. One command runs your own copy. Use the app as it is, or ask Claude Code for the changes you want.
 
-Class packs and memberships by card, a weekly schedule with spots left, waitlists that book the next member, and live rosters.
-
-Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want. The [demo page](https://elements.dev/demos/01a0f465-5b24-7e17-a800-9cc003b6eb36) has the prompt that built this app.
+Class packs and memberships by card, a weekly schedule with spots left, waitlists that book the next member, and live rosters. The [demo page](https://elements.dev/demos/01a0f465-5b24-7e17-a800-9cc003b6eb36) has the prompt that built this app. The source is MIT licensed.
 
 ## Run it on your machine
 
